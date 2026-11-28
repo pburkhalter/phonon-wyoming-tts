@@ -1,0 +1,28 @@
+# Third-party licences: ptts-openai-server
+
+The program `/usr/local/bin/ptts-openai-server` in this image is compiled from
+[gradium-ai/xn-ptts](https://github.com/gradium-ai/xn-ptts) (MIT OR Apache-2.0, see `xn-ptts/`), from the Rust
+crates listed here and from the Rust standard library (MIT OR Apache-2.0, https://github.com/rust-lang/rust).
+Each distinct licence text is given once, with the crates it covers.
+
+The crates are used unmodified. Their source code, including that of the crates under the Mozilla Public
+License 2.0, is available from crates.io at the version listed (`https://crates.io/crates/<name>/<version>`).
+`ptts-openai-server` itself is not published on crates.io: its source is xn-ptts at the commit named in
+`/usr/share/doc/phonon-wyoming-tts/THIRD_PARTY_NOTICES.md`.
+
+{{#each overview}}
+- {{{name}}} ({{count}})
+{{/each}}
+{{#each licenses}}
+
+## {{{name}}}
+
+Used by:
+{{#each used_by}}
+- [{{crate.name}} {{crate.version}}](https://crates.io/crates/{{crate.name}}/{{crate.version}}){{#if crate.repository}} ({{crate.repository}}){{/if}}
+{{/each}}
+
+```text
+{{{text}}}
+```
+{{/each}}

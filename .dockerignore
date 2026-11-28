@@ -1,0 +1,7 @@
+# Only these files go into the build context; everything else (tests, docs, any local model or audio) stays out.
+*
+!LICENSE
+!THIRD_PARTY_NOTICES.md
+!VERSION
+!licenses/about.toml
+!licenses/about.hbs

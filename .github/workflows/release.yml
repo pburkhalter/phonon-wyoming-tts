@@ -1,0 +1,133 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/pburkhalter/phonon-wyoming-tts
+  COSIGN_IDENTITY_PREFIX: https://github.com/pburkhalter/phonon-wyoming-tts/.github/workflows/release.yml@refs/tags/
+  COSIGN_ISSUER: https://token.actions.githubusercontent.com
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: The tag names VERSION, and CHANGELOG.md has its section
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          test "v$version" = "$TAG" || { echo "tag $TAG does not match VERSION $version" >&2; exit 1; }
+          grep -q "^## $version " CHANGELOG.md || { echo "CHANGELOG.md has no section for $version" >&2; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Unit tests
+        run: python -m unittest discover -s tests -t .
+
+  image:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write   # the GitHub release
+      packages: write   # push to ghcr.io
+      id-token: write   # keyless signing (Sigstore)
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # A fresh build (no cache from other runs). The builder keeps its layers for the push step below, so the
+      # pushed image is the one that was tested.
+      - name: Build (linux/amd64, no external cache)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: false
+          provenance: false
+          sbom: false
+          tags: phonon-wyoming-tts:release-test
+      - name: Smoke test (Wyoming, HTTP, one generation at a time)
+        run: tests/run_image.sh phonon-wyoming-tts:release-test
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Push with provenance and SBOM
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          provenance: mode=max
+          sbom: true
+          tags: ${{ env.IMAGE }}:${{ env.VERSION }}
+          labels: |
+            org.opencontainers.image.version=${{ env.VERSION }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          annotations: |
+            index:org.opencontainers.image.source=https://github.com/pburkhalter/phonon-wyoming-tts
+            index:org.opencontainers.image.description=Phonon text to speech for Home Assistant (Wyoming) and an OpenAI-style HTTP API; no model weights included
+            index:org.opencontainers.image.licenses=MIT AND (MIT OR Apache-2.0)
+            index:org.opencontainers.image.version=${{ env.VERSION }}
+            index:org.opencontainers.image.revision=${{ github.sha }}
+      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        with:
+          cosign-release: v3.1.4
+      - name: Sign keyless (Sigstore, GitHub OIDC) and verify
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cosign sign --yes "$IMAGE@$DIGEST"
+          cosign verify "$IMAGE@$DIGEST" \
+            --certificate-identity "$COSIGN_IDENTITY_PREFIX$TAG" --certificate-oidc-issuer "$COSIGN_ISSUER" > /dev/null
+          echo "signed and verified: $IMAGE@$DIGEST"
+      - name: Anonymous pull check
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          docker logout ghcr.io
+          if docker buildx imagetools inspect "$IMAGE@$DIGEST" > /dev/null; then
+            echo "anonymous pull works"
+          else
+            echo "::warning::$IMAGE is not public yet: package settings -> Change visibility -> Public"
+          fi
+      - name: GitHub release with the digest and the verify command
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          awk -v v="$VERSION" '$0 ~ "^## " v " " {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          {
+            printf '\n## Image\n\n```\n%s:%s@%s\n```\n\n' "$IMAGE" "$VERSION" "$DIGEST"
+            printf 'linux/amd64 (x86-64-v3). No model weights and no voices included.\n\n'
+            printf 'Verify:\n\n```sh\ncosign verify %s@%s \\\n' "$IMAGE" "$DIGEST"
+            printf '  --certificate-identity %s%s \\\n' "$COSIGN_IDENTITY_PREFIX" "$TAG"
+            printf '  --certificate-oidc-issuer %s\n```\n' "$COSIGN_ISSUER"
+          } >> notes.md
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes-file notes.md --verify-tag

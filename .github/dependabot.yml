@@ -1,0 +1,23 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  # the base images pinned by digest in the Dockerfile (rust:1-bookworm, debian:bookworm-slim)
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      base-images:
+        patterns: ["*"]
+  # ruff for the lint job (ci/requirements-lint.txt, pinned by hash). The server's Rust crates are pinned by
+  # upstream's Cargo.lock at the commit in the Dockerfile, so there is no cargo manifest here to update.
+  - package-ecosystem: pip
+    directory: /ci
+    schedule:
+      interval: weekly

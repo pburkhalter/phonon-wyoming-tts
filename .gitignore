@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.venv/
+# the test checkpoint tests/run_image.sh downloads, and anything a model or audio could leave behind
+/.cache/
+*.safetensors
+*.gguf
+*.wav
+*.mp3
+*.opus
+*.ogg
+*.pcm
