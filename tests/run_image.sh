@@ -53,7 +53,7 @@ while read -r sum file; do
 done < "$HERE/phonon-31m-en.sha256"
 chmod -R a+rX "$MODEL_DIR"  # the server runs as uid 568
 
-# shellcheck disable=SC2329  # called by the EXIT trap
+# shellcheck disable=SC2317,SC2329  # called by the EXIT trap (older shellcheck: SC2317)
 cleanup() { docker rm -f "$NAME" > /dev/null 2>&1 || true; }
 trap cleanup EXIT
 docker run -d --name "$NAME" --init --read-only --tmpfs /tmp:size=64m,mode=1777 --cap-drop ALL \
