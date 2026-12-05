@@ -54,7 +54,7 @@ RUN mkdir -p /out && cargo fetch --locked \
     && install -D -m 0644 LICENSE-APACHE /out/xn-ptts/LICENSE-APACHE
 
 # --- runtime ------------------------------------------------------------------------------------------------------
-FROM debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 ARG DEBIAN_SNAPSHOT=20261115T000000Z
 RUN set -eu; \
     sed -i -e "s|http://deb.debian.org/debian-security|http://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT}|" \
