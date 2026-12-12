@@ -8,7 +8,7 @@
 # (--locked).
 
 # --- source: upstream code at the pinned commit, plus the build dependencies ---------------------------------
-FROM rust:1-bookworm@sha256:ade39a710ef85f3506cffcfec3e8a24ba090badef1dff2fb798f71d878833fea AS source
+FROM rust:1-bookworm@sha256:e8e9a26557403bec5a37ba8b0c3f57ec0992f984ade7dee820071ab418a86b85 AS source
 ARG PTTS_COMMIT=5f9522b3e245846d312caaeb460d3dcae5d1a991
 ARG PTTS_SHA256=02c0d44631c05f04d9ef6901ce9a2c78ffcc40c9982ead9f073d57a5b30e96e9
 ARG DEBIAN_SNAPSHOT=20261115T000000Z
@@ -54,7 +54,7 @@ RUN mkdir -p /out && cargo fetch --locked \
     && install -D -m 0644 LICENSE-APACHE /out/xn-ptts/LICENSE-APACHE
 
 # --- runtime ------------------------------------------------------------------------------------------------------
-FROM debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 ARG DEBIAN_SNAPSHOT=20261115T000000Z
 RUN set -eu; \
     sed -i -e "s|http://deb.debian.org/debian-security|http://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT}|" \
