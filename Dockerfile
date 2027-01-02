@@ -9,8 +9,8 @@
 
 # --- source: upstream code at the pinned commit, plus the build dependencies ---------------------------------
 FROM rust:1-bookworm@sha256:ade39a710ef85f3506cffcfec3e8a24ba090badef1dff2fb798f71d878833fea AS source
-ARG PTTS_COMMIT=5f9522b3e245846d312caaeb460d3dcae5d1a991
-ARG PTTS_SHA256=02c0d44631c05f04d9ef6901ce9a2c78ffcc40c9982ead9f073d57a5b30e96e9
+ARG PTTS_COMMIT=17250de1522f56e047f6ea9517011ab74c2481f8
+ARG PTTS_SHA256=a051b1d38ece18c0a419620ab36b4734bb1b22442e8b25e4d71d6b8df56c6640
 ARG DEBIAN_SNAPSHOT=20261115T000000Z
 RUN set -eu; \
     sed -i -e "s|http://deb.debian.org/debian-security|http://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT}|" \
