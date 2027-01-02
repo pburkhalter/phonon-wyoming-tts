@@ -3,6 +3,14 @@
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/) for the image:
 the server's behaviour, its configuration and the image layout.
 
+## 2.1.0 (2027-01-02)
+
+- `ptts-openai-server` from gradium-ai/xn-ptts commit `17250de1522f56e047f6ea9517011ab74c2481f8` (release 0.10.2, was 0.7.1).
+  What changes for German speech: no click at the start of each chunk of a long text, more numbers and
+  abbreviations read as words, `--` read as a pause, and the text of a Wyoming request is normalized as its
+  voice's language.
+- The server can now also serve speech-to-text upstream; this image does not configure it.
+
 ## 2.0.0 (2026-11-28)
 
 First public release. The same server and configuration as the private 2.0.0 build it replaces.
